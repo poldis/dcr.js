@@ -1,3 +1,7 @@
+> [!WARNING]
+> **DEPRECATED:** This package was part of Dead Chat Reviver v3 and has been replaced by internal packages in v4. Do not use it in new projects.
+> This repository is no longer maintained and is kept for reference only.
+
 # dcr.js v1
 A Wrapper for the DCR API, DB & Cache.  
 
