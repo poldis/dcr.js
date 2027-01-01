@@ -11,10 +11,13 @@ export default class GuildManager {
 	) {
 		this.cache = cache;
 	}
-	public async get(id: string | number, options: getOptions): Promise<Guild> {
+	public async get(
+		id: string | number,
+		options?: getOptions
+	): Promise<Guild> {
 		const reqOpts = {
-			force: options?.force || false,
-			update: options?.update || true,
+			force: options?.force ?? false,
+			update: options?.update ?? true,
 		};
 		// if (options?.all) return await this.cache.getAll('guild', "guildId", reqOpts);
 		if (!id) return null;

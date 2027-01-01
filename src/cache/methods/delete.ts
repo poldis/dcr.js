@@ -16,7 +16,21 @@ export default async function del(
 		await this.redis.del(`${type}_${identifier}`);
 
 	const { db, key } = this.getQuery(type, identifier, false, false);
-	await this.pool.query(`DELETE FROM ${db} WHERE ${key} = '${identifier}'`);
+	if (this.isDbCircuitOpen() || this.isExternalDbCircuitOpen()) return false;
+
+	try {
+		await this.pool.query(
+			`DELETE FROM ${db} WHERE ${key} = '${identifier}'`
+		);
+		this.clearDbFailure();
+	} catch (err) {
+		if (this.isDbCircuitOpenError(err)) return false;
+		if (this.isTransientDbError(err)) {
+			this.markDbFailure(err);
+			return false;
+		}
+		throw err;
+	}
 
 	return true;
 }

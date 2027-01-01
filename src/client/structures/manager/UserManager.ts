@@ -9,11 +9,11 @@ export default class UserManager {
 	}
 	public async get(
 		discordId: string | number,
-		options: getOptions
+		options?: getOptions
 	): Promise<DbUser> {
 		const reqOpts = {
-			force: options?.force || false,
-			update: options?.update || true,
+			force: options?.force ?? false,
+			update: options?.update ?? true,
 		};
 		// if (options?.all) return await this.cache.getAll('user', "discordId", reqOpts);
 		if (!discordId)

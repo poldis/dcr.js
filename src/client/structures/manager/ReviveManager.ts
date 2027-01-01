@@ -13,11 +13,11 @@ export default class ReviveManager {
 	}
 	public async get(
 		id: string | number,
-		options: getOptions
+		options?: getOptions
 	): Promise<Revive> {
 		const reqOpts = {
-			force: options?.force || false,
-			update: options?.update || true,
+			force: options?.force ?? false,
+			update: options?.update ?? true,
 		};
 		// if (options?.all) return await this.cache.getAll('revive', "channelId", reqOpts);
 		if (!id) return null;

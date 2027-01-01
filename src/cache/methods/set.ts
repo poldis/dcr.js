@@ -7,9 +7,28 @@ export default async function (
 	params: Array<string> = []
 ): Promise<any> {
 	// eslint-disable-line @typescript-eslint/no-explicit-any
-	await this.pool.query(query, params).catch((err: MysqlError) => {
-		console.error(err);
-	});
+	if (this.isDbCircuitOpen() || this.isExternalDbCircuitOpen())
+		return await this.get(type, identifier, { update: true, force: false });
+
+	try {
+		await this.pool.query(query, params);
+		this.clearDbFailure();
+	} catch (err) {
+		const mysqlErr = err as MysqlError;
+		if (this.isDbCircuitOpenError(mysqlErr))
+			return await this.get(type, identifier, {
+				update: false,
+				force: false,
+			});
+		if (this.isTransientDbError(mysqlErr)) {
+			this.markDbFailure(mysqlErr);
+			return await this.get(type, identifier, {
+				update: false,
+				force: false,
+			});
+		}
+		throw mysqlErr;
+	}
 
 	return await this.get(type, identifier, { update: true, force: true });
 }

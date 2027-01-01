@@ -19,19 +19,46 @@ export default async function (
 		customKey = false,
 		customWhere = false,
 	} = options;
-	const redisRes = !force
-		? JSON.parse(await this.redis.get(`${type}_${identifier}`))
-		: null;
+	let redisRes = null;
+	if (!force) {
+		try {
+			const raw = await this.redis.get(`${type}_${identifier}`);
+			redisRes = raw ? JSON.parse(raw) : null;
+		} catch (err) {
+			console.error('[dcr.js] Failed to read from redis cache:', err);
+		}
+	}
 	if (redisRes) return redisRes;
+
+	if (this.isDbCircuitOpen() || this.isExternalDbCircuitOpen()) return null;
 
 	const query = this.getQuery(type, identifier, customKey, customWhere);
 	if (!query || query.query.length <= 0)
 		throw new Error('Invalid type passed to cache.get(): ' + type);
 
-	const dbRes = await this.pool.query(query.query);
+	let dbRes;
+	try {
+		dbRes = await this.pool.query(query.query);
+		this.clearDbFailure();
+	} catch (err) {
+		if (this.isDbCircuitOpenError(err)) return null;
+		if (this.isTransientDbError(err)) {
+			this.markDbFailure(err);
+			return null;
+		}
+		throw err;
+	}
 	if (!dbRes || dbRes.length <= 0) return null;
 
-	if (update)
-		await this.redis.set(`${type}_${identifier}`, JSON.stringify(dbRes[0]));
+	if (update) {
+		try {
+			await this.redis.set(
+				`${type}_${identifier}`,
+				JSON.stringify(dbRes[0])
+			);
+		} catch (err) {
+			console.error('[dcr.js] Failed to update redis cache:', err);
+		}
+	}
 	return dbRes[0];
 }

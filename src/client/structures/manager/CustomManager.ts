@@ -12,10 +12,13 @@ export default class CustomManager {
 	constructor(private cache: DcrCache) {
 		this.cache = cache;
 	}
-	public async get(id: number, options: getOptionsCustom): Promise<DbCustom> {
+	public async get(
+		id: number,
+		options?: getOptionsCustom
+	): Promise<DbCustom> {
 		const reqOpts = {
-			force: options?.force || false,
-			update: options?.update || true,
+			force: options?.force ?? false,
+			update: options?.update ?? true,
 		};
 		if (!id) return null;
 
